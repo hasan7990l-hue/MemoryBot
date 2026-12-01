@@ -1,5 +1,4 @@
-pyrogram==2.0.106
-python-dotenv==1.0.1
-Pillow
-arabic-reshaper==3.0.0
-python-bidi==0.4.2
+pyrogram
+tgcrypto
+cryptography
+python-dotenv
