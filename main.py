@@ -349,10 +349,10 @@ async def get_main_menu_keyboard(client: Client):
 def build_welcome_text(user, bot_username: str) -> str:
     user_tag = link_mention(user.id, user.first_name or "User")
     return (
-        f"مرحبا بك {user_tag}\n"
-        f"بوت الهمسات السرية\n"
-        f"طريقة الارسال: @{bot_username} نص الهمسة @username_او_ID\n"
-        f"همسة مؤقتة: @{bot_username} ! نص الهمسة @username_او_ID"
+        f"مرحباً بك {user_tag} 👋\n\n"
+        f"أنت الآن في بوت <b>الهمسات السرية</b>.\n"
+        f"يمكنك إرسال همساتك بسرية تامة عبر البوت في الوضع المضمّن (Inline).\n\n"
+        f"استخدم الأزرار أدناه للتنقل واستكشاف ميزات البوت."
     )
 
 
@@ -385,7 +385,7 @@ async def cancel_pending_action(client, message):
     await safe_delete_message(message)
     PENDING_STATES.pop(uid, None)
 
-    text = "تم الغاء العملية الجارية\n" + build_welcome_text(message.from_user, bot_me.username)
+    text = "تم الغاء العملية الجارية\n\n" + build_welcome_text(message.from_user, bot_me.username)
     kb = await get_main_menu_keyboard(client)
     await edit_by_delete(client, uid, None, text, reply_markup=kb)
 
@@ -408,14 +408,16 @@ async def handle_private_pending_states(client, message):
         target_user = await resolve_target_user(client, user_text)
         if not target_user or target_user.is_bot:
             err_text = "لم يتم العثور على مستخدم صالح\nارسل @username او الايدي الرقمي"
-            await edit_by_delete(client, uid, None, err_text, reply_markup=await get_main_menu_keyboard(client))
+            kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+            await edit_by_delete(client, uid, None, err_text, reply_markup=kb)
             return
 
         now_blocked = toggle_block_user(uid, target_user.id)
         target_tag = link_mention(target_user.id, target_user.first_name or "User")
         status_label = "تم حظر" if now_blocked else "تم الغاء حظر"
         res_text = f"{status_label} {target_tag}\nالايدي: <code>{target_user.id}</code>"
-        await edit_by_delete(client, uid, None, res_text, reply_markup=await get_main_menu_keyboard(client))
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+        await edit_by_delete(client, uid, None, res_text, reply_markup=kb)
 
     elif action == "support_ticket":
         PENDING_STATES.pop(uid, None)
@@ -429,7 +431,8 @@ async def handle_private_pending_states(client, message):
             except Exception:
                 pass
         done_text = f"تم ارسال رسالتك الى الدعم الفني بنجاح\nالمرسل: {sender_tag}"
-        await edit_by_delete(client, uid, None, done_text, reply_markup=await get_main_menu_keyboard(client))
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+        await edit_by_delete(client, uid, None, done_text, reply_markup=kb)
 
 
 # ==========================================
@@ -663,7 +666,8 @@ async def on_my_whispers(client, callback_query):
 
     if not rows:
         text = "لا توجد همسات مرسلة مسجلة لك حتى الان"
-        await edit_by_delete(client, uid, callback_query.message, text, reply_markup=await get_main_menu_keyboard(client))
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+        await edit_by_delete(client, uid, callback_query.message, text, reply_markup=kb)
         return
 
     lines = ["همساتي المرسلة"]
@@ -676,7 +680,8 @@ async def on_my_whispers(client, callback_query):
             status = "غير مقروءة"
         lines.append(f"{idx}. {r_name} | {status} | {created_at}")
 
-    await edit_by_delete(client, uid, callback_query.message, "\n".join(lines), reply_markup=await get_main_menu_keyboard(client))
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+    await edit_by_delete(client, uid, callback_query.message, "\n".join(lines), reply_markup=kb)
 
 
 @app.on_callback_query(filters.regex(r"^manage_blocks$"))
@@ -690,7 +695,8 @@ async def on_manage_blocks(client, callback_query):
         "ارسل @username او الايدي الرقمي لحظره او فك الحظر عنه\n"
         "ارسل /cancel للالغاء"
     )
-    await edit_by_delete(client, uid, callback_query.message, text, reply_markup=await get_main_menu_keyboard(client))
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+    await edit_by_delete(client, uid, callback_query.message, text, reply_markup=kb)
 
 
 @app.on_callback_query(filters.regex(r"^how_to_use$"))
@@ -700,12 +706,18 @@ async def on_how_to_use(client, callback_query):
     await callback_query.answer()
 
     text = (
-        "دليل الاستخدام\n"
-        f"1. همسة عادية: @{bot_me.username} نص الهمسة @username_او_ID\n"
-        f"2. همسة مؤقتة: @{bot_me.username} ! نص الهمسة @username_او_ID\n"
-        "3. اضغط Open Whisper لقراءة الهمسة"
+        "📚 <b>دليل الاستخدام</b>\n\n"
+        "لإرسال همسة سرية، اتبع الخطوات التالية:\n\n"
+        f"1️⃣ اكتب في أي محادثة: <code>@{bot_me.username}</code> ثم مسافة.\n"
+        "2️⃣ سيظهر لك خيار الإرسال، اكتب نص الهمسة ثم مسافة ثم معرف المستلم أو الآيدي.\n"
+        "   مثال: <code>مرحباً @username</code>\n\n"
+        f"3️⃣ لإرسال همسة تلقائي الحذف بعد القراءة، ضع علامة تعجب (!) قبل النص:\n"
+        f"   مثال: <code>! مرحباً @username</code>\n\n"
+        "4️⃣ اضغط على زر <b>Open Whisper</b> لقراءة الهمسة.\n\n"
+        "🔒 جميع الهمسات مشفرة ولا يمكن لأحد قراءتها سوى المستلم."
     )
-    await edit_by_delete(client, uid, callback_query.message, text, reply_markup=await get_main_menu_keyboard(client))
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+    await edit_by_delete(client, uid, callback_query.message, text, reply_markup=kb)
 
 
 @app.on_callback_query(filters.regex(r"^support_menu$"))
@@ -725,7 +737,8 @@ async def on_support_menu(client, callback_query):
     else:
         PENDING_STATES[uid] = {"action": "support_ticket"}
         text = "الدعم الفني\nاكتب رسالتك الان ليتم ارسالها الى المطور\nارسل /cancel للالغاء"
-        await edit_by_delete(client, uid, callback_query.message, text, reply_markup=await get_main_menu_keyboard(client))
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("رجوع", callback_data="back_home")]])
+        await edit_by_delete(client, uid, callback_query.message, text, reply_markup=kb)
 
 
 @app.on_callback_query(filters.regex(r"^back_home$"))
